@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru" translate="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy Birthday, Milana!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #06030a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #matrix-canvas {
+      z-index: 10;
+      transition: opacity 1s ease;
+    }
+
+    #stars-canvas {
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    /* Открытка-книга почти на весь экран смартфона */
+    #card-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      perspective: 2200px;
+    }
+
+    .book-wrapper {
+      position: relative;
+      width: min(94vw, 520px);
+      height: min(90vh, 780px);
+      transform-style: preserve-3d;
+    }
+
+    .book-sheet {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #fffafb 0%, #ffeef2 100%);
+      border-radius: 12px 24px 24px 12px;
+      box-shadow:
+        -8px 0 18px rgba(0, 0, 0, 0.4),
+        0 20px 55px rgba(255, 77, 136, 0.38),
+        inset 16px 0 26px rgba(214, 51, 108, 0.08);
+      border: 2px solid rgba(255, 182, 203, 0.8);
+      color: #3a1c28;
+      padding: 18px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      cursor: pointer;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+      backface-visibility: hidden;
+      overflow: hidden;
+    }
+
+    .book-sheet::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      background: linear-gradient(90deg, rgba(181, 23, 76, 0.22), rgba(255, 255, 255, 0));
+      pointer-events: none;
+    }
+
+    .book-sheet.flipped {
+      transform: rotateY(-165deg);
+      pointer-events: none;
+    }
+
+    .card-badge {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #d6336c;
+      font-weight: 700;
+      background: rgba(255, 105, 155, 0.14);
+      padding: 5px 16px;
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+
+    /* Вертикальная обложка с таксой */
+    .cover-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      padding: 4px 0;
+    }
+
+    .cover-photo-wrap {
+      width: auto;
+      height: 56%;
+      max-height: 380px;
+      aspect-ratio: 3 / 4;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid #ffffff;
+      box-shadow: 0 10px 28px rgba(181, 23, 76, 0.25);
+      flex-shrink: 0;
+    }
+
+    .cover-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      max-width: 94%;
+    }
+
+    .cover-title {
+      font-size: clamp(23px, 6vw, 32px);
+      font-weight: 800;
+      color: #b5174c;
+      line-height: 1.18;
+    }
+
+    .cover-sub {
+      font-size: clamp(13px, 3.6vw, 16px);
+      color: #7a495a;
+      line-height: 1.38;
+    }
+
+    /* Внутренние страницы: текст сверху, 2 крупных фото друг под другом по вертикали */
+    .wish-text {
+      font-size: clamp(13px, 3.5vw, 16px);
+      line-height: 1.36;
+      color: #4a2030;
+      font-weight: 500;
+      max-width: 96%;
+      flex-shrink: 0;
+    }
+
+    .photo-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      padding: 4px 0;
+    }
+
+    .photo-frame {
+      height: 48%;
+      width: auto;
+      max-width: 86%;
+      aspect-ratio: 3 / 4;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffd6e3;
+      box-shadow: 0 6px 18px rgba(181, 23, 76, 0.2);
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Автоматический класс для горизонтальных фото 4:3 */
+    .photo-frame.landscape {
+      aspect-ratio: 4 / 3;
+      height: 47%;
+      width: auto;
+      max-width: 92%;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tap-hint {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e63973;
+      flex-shrink: 0;
+      animation: pulseHint 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.6; transform: translateX(0); }
+      50% { opacity: 1; transform: translateX(4px); }
+    }
+
+    /* Финальное симметричное сердце из фотографий */
+    #heart-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #photo-heart {
+      position: relative;
+      width: min(92vw, 72vh, 500px);
+      aspect-ratio: 1 / 0.94;
+    }
+
+    .heart-tile {
+      position: absolute;
+      width: 14.5%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%) scale(0);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid #ff85b3;
+      box-shadow: 0 0 14px rgba(255, 77, 148, 0.7);
+      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    }
+
+    .heart-tile.show {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+
+    .heart-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #final-caption {
+      margin-top: 16px;
+      font-size: clamp(20px, 4.5vw, 26px);
+      font-weight: 700;
+      color: #ff9ec4;
+      text-shadow: 0 0 14px rgba(255, 77, 148, 0.85);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    #final-caption.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Сцена 1: Розовая матрица -->
+  <canvas id="matrix-canvas"></canvas>
+
+  <!-- Фон: Звёздное небо -->
+  <canvas id="stars-canvas"></canvas>
+
+  <!-- Сцена 2: Открытка-книга -->
+  <div id="card-stage">
+    <div class="book-wrapper" id="book-wrapper"></div>
+  </div>
+
+  <!-- Сцена 3: Симметричное сердце из фотографий -->
+  <div id="heart-stage">
+    <div id="photo-heart"></div>
+    <div id="final-caption">С Днём Рождения, Милана! 💖</div>
+  </div>
+  <script>
+    // =========================================================================
+    // НАСТРОЙКИ ПОЗДРАВЛЕНИЯ (Здесь можно легко менять тексты или имена файлов)
+    // =========================================================================
+    const COVER_PHOTO = "taksa.jpg.jpg";
+
+    const PHOTOS = [
+      "1.jpg.jpg", "2.jpg.jpg", "3.jpg.jpg", "4.jpg.jpg",
+      "5.jpg.jpg", "6.jpg.jpg", "7.jpg.jpg", "8.jpg.jpg"
+    ];
+
+    const PAGES = [
+      {
+        text: "Милана, с Днём Рождения! Ты была невероятно милой и потрясающей девочкой с самого детства — пусть эта искренняя улыбка всегда остаётся с тобой.",
+        photos: ["7.jpg.jpg", "8.jpg.jpg"]
+      },
+      {
+        text: "Желаю тебе море ярких эмоций, исполнения всех твоих желаний и чтобы каждый твой день был наполнен теплом, уютом и радостью!",
+        photos: ["2.jpg.jpg", "5.jpg.jpg"]
+      },
+      {
+        text: "Оставайся такой же красивой, весёлой, настоящей и неповторимой. Пусть рядом всегда будут только самые верные и любящие люди!",
+        photos: ["1.jpg.jpg", "4.jpg.jpg"]
+      },
+      {
+        text: "Спасибо за каждый момент, смех и воспоминания рядом с тобой. Пусть впереди нас ждёт ещё больше счастливых дней. С праздником тебя! ❤️",
+        photos: ["3.jpg.jpg", "6.jpg.jpg"]
+      }
+    ];
+
+    // =========================================================================
+    // 1. РОЗОВАЯ МАТРИЦА + ОБРАТНЫЙ ОТСЧЁТ + HAPPY BIRTHDAY TO MILANA
+    // =========================================================================
+    const mCanvas = document.getElementById('matrix-canvas');
+    const mCtx = mCanvas.getContext('2d');
+    const offCanvas = document.createElement('canvas');
+    const offCtx = offCanvas.getContext('2d');
+
+    let width, height, columns, drops;
+    const fontSize = 16;
+    const chars = "HAPPYBIRTHDAYMILANA♥★01";
+
+    function resizeCanvases() {
+      width = mCanvas.width = window.innerWidth;
+      height = mCanvas.height = window.innerHeight;
+      offCanvas.width = width;
+      offCanvas.height = height;
+      columns = Math.floor(width / fontSize);
+      drops = Array(columns).fill(1).map(() => Math.random() * -40);
+    }
+    window.addEventListener('resize', resizeCanvases);
+    resizeCanvases();
+
+    let particles = [];
+
+    function setTargetWord(word, isHeart = false) {
+      offCtx.clearRect(0, 0, width, height);
+      offCtx.fillStyle = "#ffffff";
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+
+      if (isHeart) {
+        const size = Math.min(width, height) * 0.42;
+        offCtx.font = `bold ${size}px sans-serif`;
+        offCtx.fillText("♥", width / 2, height / 2);
+      } else {
+        const maxFont = word.length === 1
+          ? Math.min(width, height) * 0.36
+          : Math.min(width / (word.length * 0.65), 115);
+        offCtx.font = `900 ${Math.floor(maxFont)}px sans-serif`;
+        offCtx.fillText(word, width / 2, height / 2);
+      }
+
+      const imgData = offCtx.getImageData(0, 0, width, height).data;
+      const step = width < 520 ? 7 : 9;
+      const pts = [];
+
+      for (let y = 0; y < height; y += step) {
+        for (let x = 0; x < width; x += step) {
+          const idx = (y * width + x) * 4;
+          if (imgData[idx + 3] > 128) {
+            pts.push({ x, y });
+          }
+        }
+      }
+
+      while (particles.length < pts.length) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          tx: width / 2,
+          ty: height / 2,
+          active: false
+        });
+      }
+
+      particles.forEach((p, i) => {
+        if (i < pts.length) {
+          p.tx = pts[i].x;
+          p.ty = pts[i].y;
+          p.active = true;
+        } else {
+          p.active = false;
+        }
+      });
+    }
+
+    let matrixRunning = true;
+
+    function animateMatrix() {
+      if (!matrixRunning) return;
+
+      mCtx.fillStyle = "rgba(6, 3, 10, 0.16)";
+      mCtx.fillRect(0, 0, width, height);
+
+      mCtx.font = `${fontSize}px monospace`;
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        mCtx.fillStyle = Math.random() > 0.85 ? "#ff9ec4" : "#ff2a7a";
+        mCtx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (!p.active) continue;
+        p.x += (p.tx - p.x) * 0.14;
+        p.y += (p.ty - p.y) * 0.14;
+
+        mCtx.fillStyle = "#ffffff";
+        mCtx.shadowColor = "#ff4d94";
+        mCtx.shadowBlur = 10;
+        mCtx.fillRect(p.x, p.y, 3.2, 3.2);
+        mCtx.shadowBlur = 0;
+      }
+
+      requestAnimationFrame(animateMatrix);
+    }
+
+    const sequence = [
+      { word: "3", delay: 800 },
+      { word: "2", delay: 1900 },
+      { word: "1", delay: 3000 },
+      { word: "HAPPY", delay: 4200 },
+      { word: "BIRTHDAY", delay: 5600 },
+      { word: "TO", delay: 7000 },
+      { word: "MILANA", delay: 8200 },
+      { word: "♥", isHeart: true, delay: 9800 }
+    ];
+
+    animateMatrix();
+
+    sequence.forEach(item => {
+      setTimeout(() => setTargetWord(item.word, item.isHeart), item.delay);
+    });
+
+    setTimeout(() => {
+      mCanvas.style.opacity = "0";
+      startStars();
+      buildBook();
+      setTimeout(() => {
+        matrixRunning = false;
+        mCanvas.style.display = "none";
+        const cardStage = document.getElementById('card-stage');
+        cardStage.style.display = "flex";
+        requestAnimationFrame(() => cardStage.style.opacity = "1");
+      }, 950);
+    }, 11500);
+
+    // =========================================================================
+    // 2. ЗВЁЗДНОЕ НЕБО
+    // =========================================================================
+    function startStars() {
+      const sCanvas = document.getElementById('stars-canvas');
+      const sCtx = sCanvas.getContext('2d');
+      sCanvas.width = window.innerWidth;
+      sCanvas.height = window.innerHeight;
+      sCanvas.style.opacity = "1";
+
+      const stars = Array.from({ length: 130 }, () => ({
+        x: Math.random() * sCanvas.width,
+        y: Math.random() * sCanvas.height,
+        r: Math.random() * 1.8 + 0.4,
+        alpha: Math.random(),
+        speed: Math.random() * 0.025 + 0.008
+      }));
+
+      function drawStars() {
+        sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+        stars.forEach(st => {
+          st.alpha += st.speed;
+          const opacity = 0.25 + Math.abs(Math.sin(st.alpha)) * 0.75;
+          sCtx.beginPath();
+          sCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          sCtx.fillStyle = `rgba(255, 225, 240, ${opacity})`;
+          sCtx.fill();
+        });
+        requestAnimationFrame(drawStars);
+      }
+      drawStars();
+    }
+
+    // =========================================================================
+    // 3. ОТКРЫТКА-КНИГА И АВТООПРЕДЕЛЕНИЕ 4:3 ИЛИ 3:4
+    // =========================================================================
+    function createSmartPhotoFrame(src, altText) {
+      const frame = document.createElement('div');
+      frame.className = 'photo-frame';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = altText;
+
+      img.onload = () => {
+        if (img.naturalWidth > img.naturalHeight) {
+          frame.classList.add('landscape');
+        }
+      };
+
+      frame.appendChild(img);
+      return frame;
+    }
+
+    function buildBook() {
+      const wrapper = document.getElementById('book-wrapper');
+      const totalSheets = PAGES.length + 1;
+
+      const cover = document.createElement('div');
+      cover.className = 'book-sheet';
+      cover.style.zIndex = totalSheets;
+      cover.innerHTML = `
+        <div class="card-badge">Для тебя ✨</div>
+        <div class="cover-layout">
+          <div class="cover-photo-wrap">
+            <img src="${COVER_PHOTO}" alt="Такса с сердечком" />
+          </div>
+          <div class="cover-info">
+            <div class="cover-title">С Днём Рождения,<br>Милана!</div>
+            <div class="cover-sub">Эта маленькая открытка собрана специально для тебя. Нажми на страницу, чтобы открыть её и полистать 💌</div>
+          </div>
+        </div>
+        <div class="tap-hint">Нажми, чтобы открыть книгу →</div>
+      `;
+      cover.addEventListener('click', () => flipSheet(cover, 0, totalSheets));
+      wrapper.appendChild(cover);
+
+      PAGES.forEach((pageData, idx) => {
+        const sheet = document.createElement('div');
+        sheet.className = 'book-sheet';
+        sheet.style.zIndex = totalSheets - 1 - idx;
+
+        const badge = document.createElement('div');
+        badge.className = 'card-badge';
+        badge.textContent = `Страница ${idx + 1} из ${PAGES.length}`;
+
+        const wish = document.createElement('div');
+        wish.className = 'wish-text';
+        wish.textContent = pageData.text;
+
+        const row = document.createElement('div');
+        row.className = 'photo-row';
+        pageData.photos.forEach(src => {
+          row.appendChild(createSmartPhotoFrame(src, "Милана"));
+        });
+
+        const hint = document.createElement('div');
+        hint.className = 'tap-hint';
+        hint.textContent = idx === PAGES.length - 1
+          ? "Нажми, чтобы закрыть открытку и увидеть сюрприз 💖"
+          : "Нажми, чтобы перевернуть страницу →";
+
+        sheet.appendChild(badge);
+        sheet.appendChild(wish);
+        sheet.appendChild(row);
+        sheet.appendChild(hint);
+
+        sheet.addEventListener('click', () => flipSheet(sheet, idx + 1, totalSheets));
+        wrapper.appendChild(sheet);
+      });
+    }
+
+        function flipSheet(sheetEl, index, total) {
+      if (sheetEl.classList.contains('flipped')) return;
+      sheetEl.classList.add('flipped');
+
+      if (index === total - 1) {
+        setTimeout(() => {
+          const cardStage = document.getElementById('card-stage');
+          cardStage.style.opacity = '0';
+          setTimeout(() => {
+            cardStage.style.display = 'none';
+            buildPhotoHeart();
+          }, 550);
+        }, 700);
+      }
+    }
+
+    // =========================================================================
+    // 4. ИДЕАЛЬНО СИММЕТРИЧНОЕ СЕРДЦЕ ИЗ ВСЕХ 8 ФОТОГРАФИЙ
+    // =========================================================================
+    function buildPhotoHeart() {
+      const heartStage = document.getElementById('heart-stage');
+      const container = document.getElementById('photo-heart');
+      heartStage.style.display = "flex";
+
+      const rightSide = [
+        { x: 70, y: 18 },
+        { x: 83, y: 26 },
+        { x: 58, y: 26 },
+        { x: 89, y: 39 },
+        { x: 72, y: 39 },
+        { x: 50, y: 38 },
+        { x: 84, y: 52 },
+        { x: 66, y: 52 },
+        { x: 50, y: 52 },
+        { x: 76, y: 65 },
+        { x: 58, y: 65 },
+        { x: 67, y: 78 },
+        { x: 50, y: 77 },
+        { x: 58, y: 88 },
+        { x: 50, y: 96 }
+      ];
+
+      const fullHeart = [];
+      rightSide.forEach(pt => {
+        fullHeart.push({ x: pt.x, y: pt.y });
+        if (pt.x !== 50) {
+          fullHeart.push({ x: 100 - pt.x, y: pt.y });
+        }
+      });
+
+      fullHeart.forEach((coord, i) => {
+        const tile = document.createElement('div');
+        tile.className = "heart-tile";
+        tile.style.left = coord.x + "%";
+        tile.style.top = coord.y + "%";
+
+        const img = document.createElement('img');
+        img.src = PHOTOS[i % PHOTOS.length];
+        img.alt = "Милана";
+        tile.appendChild(img);
+        container.appendChild(tile);
+
+        setTimeout(() => {
+          tile.classList.add('show');
+        }, i * 85);
+      });
+
+      setTimeout(() => {
+        document.getElementById('final-caption').classList.add('show');
+      }, fullHeart.length * 85 + 300);
+    }
+  </script>
+</body>
+</html>
